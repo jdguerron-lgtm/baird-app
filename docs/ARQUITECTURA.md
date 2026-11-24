@@ -89,6 +89,13 @@ src/
 │   │   ├── tecnicos-elegibles.service.ts # Técnicos elegibles como "técnico de preferencia" (selector de /solicitar + validación server-side)
 │   │   ├── transiciones.service.ts # Transiciones de estado compartidas (WhatsApp + voz IA)
 │   │   ├── dapta.service.ts    # 2ª línea de voz IA — iniciarLlamada() con guardas (ver docs/DAPTA.md)
+│   │   ├── agente-wa/          # Agente de WhatsApp, fase 0 = respuesta fija sin IA (apagado: AGENTE_WA_ENABLED). Ver docs/mejoras-futuras/agente-whatsapp/README.md § 18
+│   │   │   ├── config.ts            # Interruptores por env (habilitado, modo, lista blanca, alertar todo, internos)
+│   │   │   ├── enrutador.ts         # clasificarRemitente(): interno / supervisor / tecnico / cliente_con_servicio / cliente_nuevo
+│   │   │   ├── conversacion.repo.ts # Único acceso a wa_conversaciones + wa_mensajes (dedupe por wamid, reclamo de la respuesta)
+│   │   │   ├── anuncio.ts           # Bloque `referral` de Meta (chat que vino de un anuncio)
+│   │   │   ├── respuestas-fijas.ts  # TEXTOS_FIJOS + enlaces (/solicitar con UTM, /servicio/{token}, /tecnico/{token})
+│   │   │   └── turno-fijo.ts        # atenderMensajeEntrante(): guardar, clasificar y responder una sola vez
 │   │   └── geocoding.service.ts # Geocoding Google Maps para /admin/mapa
 │   ├── utils/
 │   │   ├── phone.ts            # Phone parsing/formatting utilities
@@ -239,7 +246,7 @@ El helper se invoca en cada **transition owner** (la función/route que muta `es
 | `/api/admin/auxiliares` | GET / PATCH | Verificación manual de auxiliares (auth admin Bearer). GET `?tecnicoId` lista con documento completo. PATCH `{ auxiliarId, estado_verificacion | activo, nota? }`; al dejar de ser visible (rechazado / baja) lo saca de `auxiliares_ids` de los servicios activos del técnico. | N/A |
 | `/api/carnet/{tecnicoId}` | GET | PNG del carnet digital (2026-10-10). Desde 2026-10-13 acepta `?aux=id1,id2`: agrega una fila con los auxiliares del servicio (solo activos + verificados de ESE técnico; hasta 3). | N/A |
 | `/api/log-error` | POST | Telemetría fire-and-forget de errores de conexión del cliente. Inserta en `connection_errors` y loguea a stderr con prefijo `[ConnectionError]`. Siempre responde 200. | N/A |
-| `/api/whatsapp/webhook` | GET/POST | Meta webhook handshake + events. POST: alerta al admin por cada mensaje entrante, log `UNDELIVERED` por cada `status=failed` y, desde 2026-10-09, ese fallo queda como evento `mensaje_cliente` (payload `entrega:'failed'`) en la solicitud activa del cliente | N/A |
+| `/api/whatsapp/webhook` | GET/POST | Meta webhook handshake + events. POST: alerta al admin por cada mensaje entrante, log `UNDELIVERED` por cada `status=failed` y, desde 2026-10-09, ese fallo queda como evento `mensaje_cliente` (payload `entrega:'failed'`) en la solicitud activa del cliente. **Agente de WhatsApp fase 0 (2026-11-24, apagado por defecto):** con `AGENTE_WA_ENABLED=true` y el número dentro de `AGENTE_WA_WHITELIST`, programa con `after()` el turno de `agente-wa/turno-fijo.ts` — guarda el mensaje en `wa_mensajes` (dedupe por `wamid`), clasifica al remitente, guarda el `referral` del anuncio y envía la respuesta fija una sola vez por conversación. Con el interruptor apagado el camino es el de siempre (hay test). Un fallo del agente nunca cambia el 200 ni la alerta | N/A |
 | `/api/test-whatsapp` | GET | Diagnóstico de configuración WhatsApp (presencia/forma de token, phone ID, whitelist) — para descartar env vars rotas en Vercel sin enviar mensajes. Agregado tras el falso "no se envía" del 2026-07-01. | N/A |
 | `/api/dapta/webhook` | POST | Webhook POST-CALL de la segunda línea de voz IA. Firma HMAC (`DAPTA_WEBHOOK_SECRET`) + idempotencia por `dapta_call_id`. Fase 0 — apagada tras `DAPTA_ENABLED`. Ver `docs/DAPTA.md`. | N/A |
 | `/api/triaje` | POST | AI diagnosis (disabled) | N/A |

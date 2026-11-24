@@ -223,6 +223,13 @@ El mismo gate `Bearer CRON_SECRET` (más `ENABLE_TEST_ENDPOINTS=true`, sin el cu
 - `/api/whatsapp/webhook` — verifica firma HMAC-SHA256 con `WHATSAPP_WEBHOOK_SECRET`.
 - Implementación en `verificarFirmaWebhook()` de `whatsapp.service.ts`.
 - Sin firma válida → 401.
+- **Agente de WhatsApp, fase 0 (2026-11-24, apagado por defecto con `AGENTE_WA_ENABLED`)** — el agente corre DESPUÉS de la verificación de firma, así que solo procesa eventos firmados por Meta. Reglas de seguridad de lo que hace:
+  - **Quién escribe lo decide el código**, no el contenido del mensaje: `clasificarRemitente()` compara el teléfono (`phoneToDigits`, solo dígitos) contra `supervisores.whatsapp`, `tecnicos.whatsapp` y `cliente_telefono`/`receptor_telefono`. El texto del cliente nunca se interpreta ni se ejecuta (no hay IA en esta fase).
+  - **Enlaces con token solo al dueño del token**: `/tecnico/{portal_token}` va únicamente al número guardado en `tecnicos.whatsapp`; `/servicio/{cliente_token}` va al titular (`cliente_telefono`) o al receptor que YA aceptó (`receptorActivo`, a quien `enviarPlantillaCliente` ya le espeja plantillas con ese botón). Un receptor que no ha aceptado recibe el texto sin enlace. Son los mismos destinos que ya reciben esos enlaces por plantilla: el agente no abre una vía nueva.
+  - **El enlace a `/solicitar` no lleva datos personales** (solo `utm_*`; el `ctwa_clid` del anuncio se guarda en la base y no viaja en la URL) y **nunca usa un dominio `vercel.app`** (`baseUrlPublica()` cae a `lineablanca.bairdservice.com`).
+  - **Sin bucles**: supervisores e internos (teléfono de alertas, línea de atención, `AGENTE_WA_INTERNOS`) no reciben respuesta; la respuesta fija sale una vez por conversación (candado en `wa_conversaciones.ultimo_saliente_at`), así un contestador automático del otro lado no puede generar un ping-pong.
+  - **Datos**: `wa_conversaciones` y `wa_mensajes` guardan teléfonos y texto de chats. Nacen con RLS sin policies (solo service_role) — ver § 4. Pendiente antes de encenderlo para todos: revisar que `/politica-privacidad` mencione la atención por asistente automático y el guardado de conversaciones.
+  - **Límite de tasa**: el webhook de Meta no está en la lista de `src/middleware.ts` y debe seguir así (Meta reintenta; un 429 haría perder mensajes).
 
 ### Webhook Dapta (HMAC)
 
@@ -275,6 +282,7 @@ Estado tras **Fase 1 + Fase 4.1** (aplicadas en prod el 2026-07-11, bitácora en
 | `supervisores` | ✅ | ninguno | Cerrada en 4.1 — antes anon leía `portal_token` (= entrar a cualquier panel) y hacía CRUD |
 | `llamadas` | ✅ | ninguno | Cerrada en 4.1 |
 | `pagos` | ✅ | ninguno | Nace cerrada (20260818): solo service_role |
+| `wa_conversaciones` / `wa_mensajes` | ✅ | ninguno | Agente de WhatsApp (20261124, ⏳ migración sin aplicar). Nacen cerradas, sin policies para anon ni authenticated: solo service_role vía `agente-wa/conversacion.repo.ts`. Contienen texto de chats |
 
 Verificado post-4.1 (SQL con rol anon simulado): 0 filas y `42501` al escribir en las tablas cerradas; advisors de Supabase bajaron de ~29 a 17 (quedan los de Fases 2–5).
 

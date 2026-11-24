@@ -43,6 +43,7 @@
 | **Entender el portal de supervisores** (link mágico, OTP, alcance) | `docs/SEGURIDAD.md` § Supervisores + `src/lib/auth/supervisor.ts` |
 | **Especialidades del técnico, gasodomésticos, certificaciones (SENA, gas, CONTE)** | `docs/CERTIFICACIONES.md` + `src/lib/constants/{especialidades,certificaciones}.ts` |
 | **Encender o tocar la línea de voz IA** | `docs/DAPTA.md` |
+| **Agente de WhatsApp** (respuesta a quien escribe a la línea de la API: fase 0 fija, apagada con `AGENTE_WA_ENABLED`; fases con IA sin construir) | `docs/mejoras-futuras/agente-whatsapp/README.md` (§ 18 = lo construido) + `docs/FLOWS.md` § "Side flow: Mensajes entrantes a la línea" + `docs/GOTCHAS.md` → `src/lib/services/agente-wa/` (textos en `respuestas-fijas.ts`) |
 | **Probar el flujo end-to-end** | `docs/FLOWS.md` § "Para validar end-to-end (testing manual)" |
 | **Verificar que un cambio de RLS / Storage no rompió flujos** | `scripts/verify-flows.mjs` + `docs/SEGURIDAD.md` § 5.1 |
 | **Investigar un error de conexión del cliente** | `/admin/errores` panel + `docs/ARQUITECTURA.md` § "Observabilidad" |
@@ -101,6 +102,7 @@
 | [`docs/mejoras-futuras/segunda-visita/`](mejoras-futuras/segunda-visita/README.md) | Segunda visita técnica sin repuesto. Gap verificado 2026-06-02: la repuesto-arrival ya funciona; falta el camino "reparar requiere otro día sin pieza". 4 opciones para revisar. |
 | [`docs/mejoras-futuras/pagos-aislamiento/`](mejoras-futuras/pagos-aislamiento/README.md) | Auditoría del flujo de pagos (2026-10-11) + plan para congelar el módulo: trigger de resumen en `pagos`, `auditar_pagos()` diaria, conciliación cada 5 min vía `pg_cron`, `CRON_SECRET`, frontera de archivos y tests de contrato. Nada aplicado. |
 | [`docs/mejoras-futuras/facturacion-siigo-automatica/`](mejoras-futuras/facturacion-siigo-automatica/README.md) | FV automática en Siigo para particular 100 % pagado por Wompi (fase 3 de FACTURACION.md). Diseño aprobado 2026-10-20: regla, disparadores, tercero + DANE, payload FV-2, tabla `facturas_siigo`, dry-run, puesta en marcha. Sin código. |
+| [`docs/mejoras-futuras/agente-whatsapp/`](mejoras-futuras/agente-whatsapp/README.md) | Agente que contesta la línea de WhatsApp de la API. Especificación aprobada 2026-11-24. **Fase 0 (respuesta fija sin IA + guardado de conversaciones y anuncio de origen) con código completo, apagada tras `AGENTE_WA_ENABLED`, migración `20261124` sin aplicar.** Fases 1–3 (IA, servicio en curso, cierre en el chat) sin código. |
 | [`docs/mejoras-futuras/segunda-linea-voz/`](mejoras-futuras/segunda-linea-voz/README.md) | Segunda línea de voz IA (llamadas cuando WhatsApp no responde). Fase 0 código completo apagada tras `DAPTA_ENABLED=false`; decisión de proveedor pendiente (Dapta $99/mes fijo vs Retell PAYG ~$8–25/mes). |
 
 ### Proyectos completados (registro histórico, no actualizar)

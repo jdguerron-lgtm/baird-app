@@ -737,6 +737,47 @@ Vercel Cron 22:00 UTC → GET /api/cron/resumen-movimientos (Bearer CRON_SECRET)
 
 ---
 
+## Side flow: Mensajes entrantes a la línea — agente de WhatsApp fase 0 (2026-11-24)
+
+> **Apagado por defecto** (`AGENTE_WA_ENABLED`). Con el interruptor apagado el receptor hace lo de siempre: una alerta de texto libre a la línea de atención por cada mensaje, y nada más. Especificación y fases: `docs/mejoras-futuras/agente-whatsapp/README.md`.
+
+A la línea de la API (+57 313 4951164) le escriben clientes nuevos, clientes que contestan una plantilla, técnicos y supervisores. Antes nadie les respondía desde la app: la persona de atención veía la alerta y contestaba desde otro número. La fase 0 agrega una **respuesta fija inmediata, sin IA**, y guarda la conversación.
+
+```
+Mensaje entrante → POST /api/whatsapp/webhook
+  1. Verifica firma HMAC (igual que antes)
+  2. Alerta a la línea de atención (igual que antes)
+  3. ¿AGENTE_WA_ENABLED=true y el número pasa AGENTE_WA_WHITELIST?
+       no → fin (camino de siempre)
+       sí → programa el turno con after() y responde 200
+  4. Turno (agente-wa/turno-fijo.ts):
+       clasificarRemitente(teléfono)            → tipo de contacto
+       abrir o reutilizar wa_conversaciones     → una abierta por teléfono
+       guardar en wa_mensajes                   → si el wamid ya existe, fin
+       guardar el anuncio (referral) si vino
+       ¿le corresponde respuesta y no se le ha respondido en 24 h?
+           sí → enviarMensajeTexto(respuesta fija) + guardar el saliente
+```
+
+| Quién escribe | Cómo se reconoce | Qué recibe |
+|---|---|---|
+| Interno | Teléfono de alertas, línea de atención o `AGENTE_WA_INTERNOS` | Nada |
+| Supervisor | `supervisores.whatsapp` | Nada (sus mensajes mantienen abierta la ventana del resumen diario) |
+| Técnico | `tecnicos.whatsapp` | Texto que lo manda a su portal `/tecnico/{portal_token}` (sin enlace si aún no tiene portal) |
+| Cliente con servicio en curso | `cliente_telefono` o `receptor_telefono` de una solicitud fuera de `ESTADOS_TERMINALES` | Texto con el enlace a `/servicio/{cliente_token}`. El receptor solo recibe el enlace si ya aceptó en `/receptor/{token}`; si no, va sin enlace |
+| Cliente nuevo | Ninguno de los anteriores | Texto con las tres preguntas (equipo, falla, ciudad y barrio) y el enlace a `/solicitar` |
+
+Reglas:
+
+- **Una sola respuesta por conversación**: en el primer mensaje, o si la última respuesta salió hace más de 24 horas. Nunca a cada mensaje.
+- **El enlace a `/solicitar` lleva la campaña**: si el chat vino de un anuncio de clic a WhatsApp, `utm_source=meta&utm_medium=paid_social&utm_campaign=ctwa&utm_content=<id del anuncio>` (la atribución lo guarda como canal `meta_ads`); si no, `utm_source=whatsapp&utm_medium=chat&utm_campaign=asistente` (canal `whatsapp`). Sin nombre ni teléfono.
+- **La alerta a la persona se mantiene** por cada mensaje (`AGENTE_WA_ALERTAR_TODO`, default `true`). Los textos le dicen al cliente que una persona también verá su mensaje.
+- **Es texto libre**, no plantilla: llega porque se envía justo después de que la persona escribió (ventana de 24 h abierta).
+- **No hay IA**: nadie lee las respuestas del cliente salvo la persona de atención. La conversación con IA es la fase 1.
+- Los textos exactos viven en `TEXTOS_FIJOS` (`src/lib/services/agente-wa/respuestas-fijas.ts`).
+
+---
+
 ## Puntos de decisión del cliente — verificación
 
 Confirmaciones explícitas de que **el cliente recibe la URL y puede aceptar/rechazar**:
@@ -848,6 +889,7 @@ Idioma: `es`. WABA ID `2354953275016882`. Phone `+57 313 4951164`.
 - Cancelación cliente → texto al cliente y al técnico
 - Reagendamiento cliente → texto al cliente y al técnico
 - Cotización rechazada → texto al técnico
+- Respuesta fija del agente de WhatsApp (fase 0, apagada por defecto) → texto a quien escribe a la línea: cliente nuevo, cliente con servicio en curso o técnico. Ver § "Side flow: Mensajes entrantes a la línea"
 
 ⚠️ Todos los textos libres requieren ventana 24h del destinatario. Implementación es best-effort con `.catch(console.error)`.
 
