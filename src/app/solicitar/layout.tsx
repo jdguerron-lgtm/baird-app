@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { OG_IMAGEN } from '@/lib/constants/seo'
 
 /**
  * Metadata propia de /solicitar (2026-10-25). La página es 'use client' y no
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
     siteName: 'Baird Service',
     locale: 'es_CO',
     type: 'website',
+    images: [OG_IMAGEN],
   },
 }
 

@@ -29,6 +29,18 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   manifest: '/manifest.json',
+  // Valores por defecto para compartir en WhatsApp/redes. La imagen sale de
+  // src/app/opengraph-image.jpg (convención de archivo de Next: aplica a todas
+  // las rutas, también a las que definen su propio `openGraph`).
+  openGraph: {
+    title: 'Baird Service — Técnicos verificados en Colombia',
+    description:
+      'Reparación de electrodomésticos a domicilio en Bogotá y la Sabana. Técnicos verificados, precio antes de pedir y coordinación por WhatsApp.',
+    siteName: 'Baird Service',
+    locale: 'es_CO',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
 }
 
 export default function RootLayout({

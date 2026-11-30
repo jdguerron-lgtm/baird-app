@@ -6,6 +6,7 @@ import { EMPRESA, PRIVACIDAD_VERSION, PRIVACIDAD_FECHA } from '@/lib/constants/l
 export const metadata: Metadata = {
   title: 'Política de Privacidad y Tratamiento de Datos | Baird Service S.A.S',
   description: 'Política de privacidad y tratamiento de datos personales de Baird Service S.A.S (Ley 1581 de 2012).',
+  alternates: { canonical: 'https://lineablanca.bairdservice.com/politica-privacidad' },
 }
 
 function Seccion({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {

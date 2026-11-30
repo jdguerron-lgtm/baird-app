@@ -7,6 +7,7 @@ import { EMPRESA, TYC_FECHA } from '@/lib/constants/legal'
 export const metadata: Metadata = {
   title: 'Términos y Condiciones | Baird Service S.A.S',
   description: 'Términos y condiciones del servicio de Baird Service S.A.S, marketplace de reparación de electrodomésticos en Colombia.',
+  alternates: { canonical: 'https://lineablanca.bairdservice.com/terminos' },
 }
 
 const cop = (n: number) => `COP $${n.toLocaleString('es-CO')}`

@@ -79,6 +79,7 @@ src/
 │   │   ├── especialidades.ts   # TIPO_A_ESPECIALIDAD mapping
 │   │   ├── estados.ts          # ESTADO_ESTILOS, ESTADO_LABELS (styling + labels per state)
 │   │   ├── servicios-seo.ts    # Contenido de las 7 landings /servicios/[slug]
+│   │   ├── seo.ts              # OG_IMAGEN: imagen social (src/app/opengraph-image.jpg). Toda página con `openGraph` propio debe incluir `images: [OG_IMAGEN]`
 │   │   ├── marcas-seo.ts       # Landings por marca (Mabe, Whirlpool) en la misma ruta /servicios/[slug]
 │   │   ├── contacto.ts         # Línea WhatsApp de atención (botón flotante + CTA de landings)
 │   │   └── equipos-home.ts     # Los 8 equipos de la home → icono + slug de su landing (valida slugs vs SERVICIOS_SEO)
@@ -252,6 +253,7 @@ El helper se invoca en cada **transition owner** (la función/route que muta `es
 | **Home / landing** | `/` | Landing comercial. Nav hamburguesa <640px vía `MenuMovil` — el nav del header y el link a la tienda están en `hidden sm:*`. Footer con identificación del proveedor (Ley 1480 art. 50), links legales y tienda. Las 8 tarjetas de `#equipos` enlazan a su landing SEO (`EQUIPOS_HOME`). Corre el A/B del hero móvil (ver abajo). |
 | **Índice de servicios** | `/servicios` | Grid de las 7 landings SEO. Iconos compartidos con la home vía `ICONO_POR_SLUG`. |
 | **Landing SEO por equipo** | `/servicios/[slug]` | Página estática indexable por equipo (fallas, precios, cobertura, FAQ). Contenido en `servicios-seo.ts`; el sitemap se genera de ahí. |
+| **SEO de páginas públicas** | — | Toda página indexable (las del `sitemap.ts`) lleva `alternates.canonical` al dominio oficial, título y descripción propios e imagen social. Las páginas `'use client'` (`/solicitar`, `/registro`) lo declaran en su `layout.tsx`. La home añade JSON-LD `LocalBusiness` + `WebSite`. Auditoría 2026-11-30. |
 | **Landing SEO por marca** | `/servicios/[slug]` | Mabe y Whirlpool (2026-10-25): equipos de la marca, fallas, garantía (solo MABE), repuestos originales y aviso de relación con la marca. Contenido en `marcas-seo.ts`; piezas comunes (CTA formulario + WhatsApp, pasos, FAQ, footer) en `src/components/seo/LandingComun.tsx`. Solo afirmaciones verdaderas: nunca "servicio técnico oficial" (lo verifica un test). |
 | Service request form | `/solicitar` | Customer creates a new request |
 | **Schedule confirmation** | `/horario/{horario_token}` | Customer picks fecha + franja + accepts T&C |
