@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import { EMPRESA } from '@/lib/constants/legal'
 import Link from 'next/link'
@@ -16,6 +17,62 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { LOGO_EXTENSIONES, MARCAS_DISTRIBUIDOR } from '@/lib/constants/marcas-distribuidor'
 import { formatCOP } from '@/lib/utils/format'
+
+// Dominio canónico fijo (ver nota en robots.ts): nunca el alias de Vercel.
+const BASE_URL = 'https://lineablanca.bairdservice.com'
+
+// Solo el canonical: título y descripción se heredan del layout raíz. No va
+// en el layout porque lo heredarían todas las rutas sin canonical propio.
+export const metadata: Metadata = {
+  alternates: { canonical: BASE_URL },
+  openGraph: {
+    title: 'Baird Service — Técnicos verificados en Colombia',
+    description:
+      'Reparación de electrodomésticos a domicilio en Bogotá y la Sabana. Técnicos verificados, precio antes de pedir y coordinación por WhatsApp.',
+    url: BASE_URL,
+    siteName: 'Baird Service',
+    locale: 'es_CO',
+    type: 'website',
+  },
+}
+
+// Datos estructurados del negocio (resultado enriquecido / panel de marca).
+// Solo datos que ya son públicos en el footer y en /terminos.
+const NEGOCIO_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'LocalBusiness',
+      '@id': `${BASE_URL}/#negocio`,
+      name: 'Baird Service',
+      legalName: EMPRESA.razonSocial,
+      url: BASE_URL,
+      logo: `${BASE_URL}/Baird_Icon_1024.png`,
+      image: `${BASE_URL}/opengraph-image.jpg`,
+      description:
+        'Reparación y mantenimiento de electrodomésticos a domicilio con técnicos verificados en Bogotá y la Sabana.',
+      telephone: EMPRESA.telefono,
+      email: EMPRESA.emailPqrs,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'Carrera 80C # 24D-74',
+        addressLocality: 'Bogotá',
+        addressRegion: 'Bogotá D.C.',
+        addressCountry: 'CO',
+      },
+      areaServed: 'Bogotá y Sabana, Colombia',
+      priceRange: '$$',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${BASE_URL}/#sitio`,
+      url: BASE_URL,
+      name: 'Baird Service',
+      inLanguage: 'es-CO',
+      publisher: { '@id': `${BASE_URL}/#negocio` },
+    },
+  ],
+}
 
 // Montos que ve el cliente en "¿Qué pagas y cuándo?" — salen de las mismas
 // constantes que cobra /solicitar y /pago/*, así la home nunca queda
@@ -51,7 +108,7 @@ const IMAGES = {
 
 const CONTENIDO = {
   hero: {
-    badge: '✦ Solo técnicos verificados por Baird',
+    badge: 'Solo técnicos verificados por Baird',
     titulo: 'Tu técnico de confianza,\nen tu puerta hoy mismo',
     subtitulo:
       'Cuéntanos qué falla, mira el precio antes de pedir y un técnico verificado llega a tu casa. Todo por WhatsApp: sin llamadas, sin efectivo, sin sorpresas.',
@@ -298,6 +355,7 @@ function WhatsAppMockup() {
 export default function Home() {
   return (
     <main className="min-h-screen bg-white overflow-x-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(NEGOCIO_JSON_LD) }} />
 
       {/* ── NAVBAR ──────────────────────────────────────────────────── */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm">
@@ -376,7 +434,6 @@ export default function Home() {
             <div className="flex flex-col items-start text-left">
               {/* Badge */}
               <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2 mb-8">
-                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
                 <span className="text-white/80 text-sm font-medium">{CONTENIDO.hero.badge}</span>
               </div>
 
@@ -385,7 +442,7 @@ export default function Home() {
                 {CONTENIDO.hero.titulo.split('\n').map((line, i) => (
                   <span key={i} className="block">
                     {i === 1
-                      ? <span className="bg-gradient-to-r from-green-400 via-emerald-400 to-blue-400 bg-clip-text text-transparent">{line}</span>
+                      ? <span className="text-green-400">{line}</span>
                       : line
                     }
                   </span>
@@ -400,7 +457,7 @@ export default function Home() {
               <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                 <Link href="/solicitar" className="w-full sm:w-auto">
                   <button className="w-full bg-green-500 hover:bg-green-400 active:bg-green-600 text-white font-bold py-4 px-8 rounded-2xl text-base shadow-xl shadow-green-500/30 hover:shadow-green-500/50 hover:-translate-y-0.5 transition-all duration-200">
-                    {CONTENIDO.hero.ctaCliente} →
+                    {CONTENIDO.hero.ctaCliente}
                   </button>
                 </Link>
                 <Link href="/#pagos" className="w-full sm:w-auto">
@@ -443,13 +500,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 opacity-30">
-          <span className="text-white text-[10px] tracking-[0.2em] uppercase">scroll</span>
-          <svg className="w-4 h-4 text-white animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
       </section>
 
       {/* ── STATS ───────────────────────────────────────────────────── */}
@@ -527,7 +577,7 @@ export default function Home() {
           <div className="text-center mt-14">
             <Link href="/solicitar">
               <button className="bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-10 rounded-2xl text-base shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                Solicitar un servicio ahora →
+                Solicitar un servicio ahora
               </button>
             </Link>
           </div>
@@ -592,7 +642,7 @@ export default function Home() {
           <div className="text-center mt-12">
             <Link href="/solicitar">
               <button className="bg-green-500 hover:bg-green-400 text-white font-bold py-4 px-10 rounded-2xl text-base shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                Pedir mi diagnóstico →
+                Pedir mi diagnóstico
               </button>
             </Link>
             <p className="text-xs text-slate-400 mt-3">
@@ -796,7 +846,7 @@ export default function Home() {
 
           <Link href="/solicitar" className="inline-block">
             <button className="bg-green-500 hover:bg-green-400 active:bg-green-600 text-white font-bold py-4 px-12 rounded-2xl text-lg shadow-xl shadow-green-500/30 hover:shadow-green-500/50 hover:-translate-y-0.5 transition-all duration-200">
-              Solicitar servicio →
+              Solicitar servicio
             </button>
           </Link>
 
@@ -810,7 +860,7 @@ export default function Home() {
             </div>
             <Link href="/registro" className="shrink-0">
               <span className="inline-block bg-blue-500 hover:bg-blue-400 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition-colors">
-                {CONTENIDO.tecnico.cta} →
+                {CONTENIDO.tecnico.cta}
               </span>
             </Link>
           </div>

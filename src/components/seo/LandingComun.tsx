@@ -82,7 +82,7 @@ export function LandingNavbar() {
 export function BotonesCta({
   mensajeWhatsApp,
   ubicacion,
-  textoSolicitar = 'Solicitar técnico ahora →',
+  textoSolicitar = 'Solicitar técnico ahora',
   centrado = false,
 }: {
   mensajeWhatsApp: string
@@ -113,6 +113,23 @@ export function BotonesCta({
   )
 }
 
+/**
+ * Foto real al lado del título del hero (solo ≥ lg). En móvil se omite a
+ * propósito: empujaría el CTA fuera del primer pantallazo, y al ir `hidden`
+ * con carga diferida el navegador ni siquiera la descarga.
+ */
+export function FotoHero({ src, alt, pie }: { src: string; alt: string; pie: string }) {
+  return (
+    <figure className="hidden lg:block relative aspect-[4/5] rounded-2xl overflow-hidden ring-1 ring-white/10 shadow-2xl shadow-black/50">
+      <Image src={src} alt={alt} fill sizes="380px" className="object-cover" />
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-slate-950/90 to-transparent" />
+      <figcaption className="absolute bottom-4 left-4 right-4 text-white text-sm font-semibold leading-snug">
+        {pie}
+      </figcaption>
+    </figure>
+  )
+}
+
 export function SeccionPasos() {
   return (
     <section className="py-20 px-4">
@@ -138,7 +155,7 @@ export function SeccionPasos() {
             data-rastreo="landing_pasos"
             className="inline-block bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-10 rounded-2xl text-base shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
           >
-            Solicitar un servicio ahora →
+            Solicitar un servicio ahora
           </Link>
         </div>
       </div>
@@ -177,7 +194,7 @@ export function CtaFinal({ titulo, mensajeWhatsApp }: { titulo: ReactNode; mensa
         <p className="text-white/50 mb-8">
           Solicita el servicio en 2 minutos o escríbenos por WhatsApp. Un técnico verificado de tu zona lo toma.
         </p>
-        <BotonesCta mensajeWhatsApp={mensajeWhatsApp} ubicacion="landing_final" textoSolicitar="Solicitar servicio →" centrado />
+        <BotonesCta mensajeWhatsApp={mensajeWhatsApp} ubicacion="landing_final" textoSolicitar="Solicitar servicio" centrado />
       </div>
     </section>
   )

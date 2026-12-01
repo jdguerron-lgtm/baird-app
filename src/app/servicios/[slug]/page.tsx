@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { OG_IMAGEN } from '@/lib/constants/seo'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
@@ -15,6 +16,7 @@ import { formatCOP } from '@/lib/utils/format'
 import {
   BotonesCta,
   CtaFinal,
+  FotoHero,
   FAQ_COMUNES,
   LandingFooter,
   LandingNavbar,
@@ -56,6 +58,7 @@ export async function generateMetadata({
       siteName: 'Baird Service',
       locale: 'es_CO',
       type: 'website',
+      images: [OG_IMAGEN],
     },
   }
 }
@@ -128,7 +131,8 @@ function LandingServicio({ servicio }: { servicio: ServicioSeo }) {
       {/* ── HERO ───────────────────────────────────────────────────── */}
       <section className="bg-slate-950 pt-32 pb-16 px-4 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-green-500 rounded-full opacity-[0.07] blur-[120px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-        <div className="relative z-10 max-w-3xl mx-auto">
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 lg:items-center">
+          <div>
           <p className="text-green-400 font-semibold text-xs tracking-[0.15em] uppercase mb-4">
             {servicio.emoji} Servicio a domicilio · Bogotá y Sabana
           </p>
@@ -142,6 +146,12 @@ function LandingServicio({ servicio }: { servicio: ServicioSeo }) {
             <span className="flex items-center gap-1.5"><span className="text-green-400">✓</span> Cotización antes de reparar</span>
             <span className="flex items-center gap-1.5"><span className="text-green-400">✓</span> Pago electrónico seguro</span>
           </div>
+          </div>
+          <FotoHero
+            src="/img/tecnico-trabajo.webp"
+            alt="Técnico de Baird Service reparando un electrodoméstico a domicilio"
+            pie="Revisión en tu casa, con cotización antes de reparar"
+          />
         </div>
       </section>
 
@@ -224,7 +234,8 @@ function LandingMarca({ marca }: { marca: MarcaSeo }) {
       {/* ── HERO ───────────────────────────────────────────────────── */}
       <section className="bg-slate-950 pt-32 pb-16 px-4 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-green-500 rounded-full opacity-[0.07] blur-[120px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-        <div className="relative z-10 max-w-3xl mx-auto">
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 lg:items-center">
+          <div>
           <p className="text-green-400 font-semibold text-xs tracking-[0.15em] uppercase mb-4">
             🏷️ {marca.marca} · Servicio a domicilio · Bogotá y Sabana
           </p>
@@ -234,6 +245,12 @@ function LandingMarca({ marca }: { marca: MarcaSeo }) {
           <p className="text-white/60 text-lg leading-relaxed mb-8">{marca.intro}</p>
           <BotonesCta mensajeWhatsApp={mensajeWhatsApp} ubicacion="landing_hero" />
           <p className="text-white/50 text-xs mt-6 max-w-2xl">{marca.aviso}</p>
+          </div>
+          <FotoHero
+            src="/img/tecnico-puerta.webp"
+            alt="Técnico de Baird Service saludando a una clienta en la puerta de su casa"
+            pie="Recibes su carnet digital por WhatsApp antes de la visita"
+          />
         </div>
       </section>
 

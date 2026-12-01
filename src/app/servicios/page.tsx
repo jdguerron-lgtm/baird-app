@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { OG_IMAGEN } from '@/lib/constants/seo'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ICONO_POR_SLUG } from '@/lib/constants/equipos-home'
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
     siteName: 'Baird Service',
     locale: 'es_CO',
     type: 'website',
+    images: [OG_IMAGEN],
   },
 }
 
@@ -107,7 +109,7 @@ export default function ServiciosIndexPage() {
           <p className="text-white/50 mb-8">Describe la falla y un técnico verificado de tu zona la toma por WhatsApp.</p>
           <Link href="/solicitar">
             <button className="bg-green-500 hover:bg-green-400 text-white font-bold py-4 px-10 rounded-2xl text-base shadow-xl shadow-green-500/20 hover:-translate-y-0.5 transition-all duration-200">
-              Solicitar servicio →
+              Solicitar servicio
             </button>
           </Link>
         </div>

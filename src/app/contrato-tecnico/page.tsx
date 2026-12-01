@@ -8,6 +8,7 @@ import BotonImprimir from './BotonImprimir'
 export const metadata: Metadata = {
   title: 'Contrato de Prestación de Servicios para Técnicos | Baird Service S.A.S',
   description: 'Contrato de prestación de servicios entre Baird Service S.A.S y los técnicos independientes de su red.',
+  alternates: { canonical: 'https://lineablanca.bairdservice.com/contrato-tecnico' },
 }
 
 function Clausula({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
