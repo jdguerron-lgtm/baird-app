@@ -20,8 +20,13 @@
 import { anuncioVigente, esDeAnuncio, idAnuncio, type AnuncioGuardado } from './anuncio'
 import type { Clasificacion } from './enrutador'
 
+/**
+ * PENDIENTES DE APROBACIÓN DE JUAN (2026-11-30): los cinco textos son una
+ * propuesta del asistente, todavía sin su visto bueno. No encender el agente
+ * para todos los números hasta que los apruebe.
+ */
 export const TEXTOS_FIJOS = {
-  /** Cliente nuevo: propuesto por Juan el 2026-11-24. */
+  /** Cliente nuevo. */
   cliente_nuevo:
     'Hola, soy el asistente virtual de Baird Service. Para agendar tu técnico cuéntame tres cosas: ' +
     'qué equipo es, qué le pasa y en qué ciudad y barrio estás. ' +
