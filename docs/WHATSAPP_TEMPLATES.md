@@ -551,6 +551,7 @@ Algunos avisos se envían como **texto libre** (`enviarMensajeTexto`) en vez de 
 | Cliente RECHAZÓ cotización | técnico | Confirmación con motivo |
 | Cliente APROBÓ "negativa_cliente" | cliente | Cierre amable |
 | **Resumen diario de movimientos** (cron 5 pm CO, `/api/cron/resumen-movimientos`) | cada supervisor activo | El informe es largo y con saltos de línea (una línea por movimiento, agrupado por servicio, repuesto en espera): no cabe en un parámetro de plantilla. Se parte en mensajes ≤ 3.900 chars. **Si falla por ventana 24h cae a `supervisor_resumen_diario_v1`** (resumen en una línea + botón al portal). |
+| **Respuesta fija del agente de WhatsApp** (fase 0, 2026-11-24; apagada por defecto con `AGENTE_WA_ENABLED`) — `agente-wa/turno-fijo.ts` desde el webhook | quien le escribe a la línea: cliente nuevo, cliente con servicio en curso o técnico (supervisores e internos no) | Es una respuesta a un mensaje que acaba de llegar, así que la ventana de 24 h está abierta: no hace falta plantilla ni aprobación de Meta. Sale una sola vez por conversación. Los textos están en `TEXTOS_FIJOS` (`src/lib/services/agente-wa/respuestas-fijas.ts`) y los aprueba Juan; ver `docs/FLOWS.md` § "Side flow: Mensajes entrantes a la línea" |
 
 **Pendiente**: convertir los textos libres más críticos (cancelación, reagendamiento) en plantillas para que se entreguen siempre. Requiere aprobación Meta.
 

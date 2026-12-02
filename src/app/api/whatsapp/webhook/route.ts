@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { enviarMensajeTexto, verificarFirmaWebhook } from '@/lib/services/whatsapp.service'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { agenteAtiende, alertarTodo } from '@/lib/services/agente-wa/config'
+import { alertaPrescindible, atenderMensajeEntrante, type ResultadoTurno } from '@/lib/services/agente-wa/turno-fijo'
 
 // Número que recibe la alerta de cada mensaje entrante a la línea (2026-08-23).
 // Mensaje libre (no plantilla): solo llega si este número tiene ventana de 24h
@@ -9,6 +11,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 const ALERTA_ENTRANTES_PHONE = process.env.WHATSAPP_ALERT_PHONE ?? '573153019192'
 
 type WebhookMessage = {
+  /** wamid del mensaje (lo usa el agente para no procesarlo dos veces). */
+  id?: string
   from?: string
   type?: string
   timestamp?: string
@@ -19,7 +23,11 @@ type WebhookMessage = {
   video?: { caption?: string }
   document?: { caption?: string; filename?: string }
   location?: { latitude?: number; longitude?: number; name?: string; address?: string }
+  /** Presente solo si el chat vino de un anuncio de clic a WhatsApp (ver agente-wa/anuncio.ts). */
+  referral?: unknown
 }
+
+type WebhookContact = { wa_id?: string; profile?: { name?: string } }
 
 /**
  * Un status=failed de Meta (número sin WhatsApp, mal digitado, bloqueado…)
@@ -88,6 +96,73 @@ function describirContenido(msg: WebhookMessage): string {
 }
 
 /**
+ * Alerta al admin por cada mensaje entrante (2026-08-23). Best-effort:
+ * si el envío falla (p.ej. ventana de 24h cerrada con el admin) solo
+ * se loguea — el webhook siempre responde 200 a Meta. Nunca lanza.
+ */
+async function alertarMensajeEntrante(msg: WebhookMessage, contacts: WebhookContact[]): Promise<void> {
+  if (msg.from && msg.from !== ALERTA_ENTRANTES_PHONE) {
+    const nombre = contacts.find(c => c.wa_id === msg.from)?.profile?.name
+    const alerta =
+      `🔔 Esta persona necesita atención con un servicio.\n\n` +
+      `👤 ${nombre ?? 'Sin nombre'}\n` +
+      `📱 +${msg.from}\n` +
+      `💬 ${describirContenido(msg)}`
+    try {
+      await enviarMensajeTexto(ALERTA_ENTRANTES_PHONE, alerta)
+    } catch (err) {
+      console.error(
+        `[Webhook] Alerta de mensaje entrante NO enviada a ${ALERTA_ENTRANTES_PHONE}:`,
+        err instanceof Error ? err.message : String(err),
+      )
+    }
+  }
+}
+
+/**
+ * Agente de WhatsApp, fase 0 (2026-11-24): por cada mensaje que le toca al
+ * agente (`agenteAtiende`), guardar, clasificar y enviar la respuesta fija.
+ * Corre DESPUÉS de responder 200 a Meta (`after()`), en orden y de a uno.
+ *
+ * Nunca lanza: un fallo al guardar o responder solo se loguea. La alerta a la
+ * persona ya salió antes (camino de siempre) salvo que `alertaDiferida` sea
+ * true (AGENTE_WA_ALERTAR_TODO=false): ahí se decide con el resultado del
+ * turno, y si el turno falló se alerta igual.
+ *
+ * Ver src/lib/services/agente-wa/ y docs/mejoras-futuras/agente-whatsapp/README.md.
+ */
+type PendienteAgente = { msg: WebhookMessage; alertaDiferida: boolean }
+
+async function atenderConAgente(pendientes: PendienteAgente[], contacts: WebhookContact[]): Promise<void> {
+  for (const { msg, alertaDiferida } of pendientes) {
+    let resultado: ResultadoTurno | null = null
+    try {
+      resultado = await atenderMensajeEntrante({
+        wamid: msg.id ? String(msg.id) : null,
+        from: String(msg.from ?? ''),
+        tipo: String(msg.type ?? 'desconocido'),
+        texto: describirContenido(msg),
+        referral: msg.referral,
+      })
+      console.log(
+        `[Webhook][agente-wa] ${msg.from}: ${resultado.tipoContacto} — ` +
+        `${resultado.respondio ? 'respuesta fija enviada' : `sin respuesta (${resultado.motivo})`}`,
+      )
+    } catch (err) {
+      console.error(
+        `[Webhook][agente-wa] No se pudo atender el mensaje de ${msg.from}:`,
+        err instanceof Error ? err.message : String(err),
+      )
+    }
+    try {
+      if (alertaDiferida && !alertaPrescindible(resultado)) await alertarMensajeEntrante(msg, contacts)
+    } catch (err) {
+      console.error('[Webhook][agente-wa] Alerta diferida falló:', err instanceof Error ? err.message : String(err))
+    }
+  }
+}
+
+/**
  * GET /api/whatsapp/webhook
  *
  * Verificación del webhook requerida por Meta al configurarlo en el panel.
@@ -114,7 +189,10 @@ export async function GET(req: NextRequest) {
  * POST /api/whatsapp/webhook
  *
  * Recibe eventos de la API de WhatsApp (mensajes entrantes de usuarios).
- * Actualmente solo se usa para verificar que la infraestructura funcione.
+ * Por cada mensaje entrante reenvía una alerta a la línea de atención y
+ * registra los envíos fallidos (status=failed). Con `AGENTE_WA_ENABLED=true`
+ * además guarda el mensaje y envía la respuesta fija del agente (fase 0);
+ * con el interruptor apagado se comporta exactamente como antes.
  *
  * La lógica de aceptación ocurre en /api/whatsapp/accept (cuando el técnico
  * abre el link /aceptar/{token} desde su browser), NO desde aquí.
@@ -145,29 +223,38 @@ export async function POST(req: NextRequest) {
     for (const entry of entries) {
       for (const change of entry.changes ?? []) {
         const messages = change.value?.messages ?? []
-        const contacts: { wa_id?: string; profile?: { name?: string } }[] = change.value?.contacts ?? []
+        const contacts: WebhookContact[] = change.value?.contacts ?? []
+        const pendientesAgente: PendienteAgente[] = []
         for (const msg of messages) {
           console.log(`[Webhook] Mensaje de ${msg.from}: tipo=${msg.type}`)
+
+          // Agente de WhatsApp (fase 0). Con AGENTE_WA_ENABLED apagado
+          // `atiende` es siempre false y este bloque queda como antes: solo
+          // la alerta.
+          const atiende = agenteAtiende(msg.from)
+          const alertaDiferida = atiende && !alertarTodo()
 
           // Alerta al admin por cada mensaje entrante (2026-08-23). Best-effort:
           // si el envío falla (p.ej. ventana de 24h cerrada con el admin) solo
           // se loguea — el webhook siempre responde 200 a Meta.
-          if (msg.from && msg.from !== ALERTA_ENTRANTES_PHONE) {
-            const nombre = contacts.find(c => c.wa_id === msg.from)?.profile?.name
-            const alerta =
-              `🔔 Esta persona necesita atención con un servicio.\n\n` +
-              `👤 ${nombre ?? 'Sin nombre'}\n` +
-              `📱 +${msg.from}\n` +
-              `💬 ${describirContenido(msg as WebhookMessage)}`
-            try {
-              await enviarMensajeTexto(ALERTA_ENTRANTES_PHONE, alerta)
-            } catch (err) {
-              console.error(
-                `[Webhook] Alerta de mensaje entrante NO enviada a ${ALERTA_ENTRANTES_PHONE}:`,
-                err instanceof Error ? err.message : String(err),
-              )
-            }
+          if (!alertaDiferida) await alertarMensajeEntrante(msg as WebhookMessage, contacts)
+
+          if (atiende) pendientesAgente.push({ msg: msg as WebhookMessage, alertaDiferida })
+        }
+
+        // El turno del agente corre tras responder a Meta (docs/GOTCHAS.md:
+        // nada de promesas sueltas). Si `after()` no está disponible, se
+        // espera aquí mismo: `atenderConAgente` nunca lanza.
+        if (pendientesAgente.length > 0) {
+          const tarea = () => atenderConAgente(pendientesAgente, contacts)
+          let programada = false
+          try {
+            after(tarea)
+            programada = true
+          } catch (err) {
+            console.warn('[Webhook][agente-wa] after() no disponible, se atiende en línea:', err instanceof Error ? err.message : String(err))
           }
+          if (!programada) await tarea()
         }
 
         // Detección de envíos fallidos (2026-08-07). Meta acepta el POST de
