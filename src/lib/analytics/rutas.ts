@@ -56,6 +56,10 @@ export const PARAMS_CAMPANA = [
   'utm_term',
   'utm_content',
   'utm_id',
+  // Parámetros UTM nuevos de GA4 (plataforma, formato del anuncio, táctica).
+  'utm_source_platform',
+  'utm_creative_format',
+  'utm_marketing_tactic',
   'gclid',
   'gbraid',
   'wbraid',

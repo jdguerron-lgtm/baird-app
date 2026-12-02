@@ -422,6 +422,22 @@ Components), `sign_up` (registro de técnico — NO es conversión de cliente),
 `aprobar_cotizacion` y `experiment_impression` (A/B del hero). Pendiente: `purchase` al
 aprobarse un pago Wompi — vive en `/pago/*`, módulo congelado `[pagos]`.
 
+**URLs con token y eventos automáticos de GA4** (2026-12-02): el `page_location` saneado
+va también en el `config` de GA4 (cubre scroll y clics de la "Medición mejorada" en la
+primera página de la pestaña). Si se llega por navegación interna a una página con token,
+`vigilarHistorial` (`gtag.ts`) pausa GA4 con `ga-disable-<ID>` antes del cambio de historial
+y solo salen el page_view saneado y los eventos propios, vía `enviarEventoGa`. Todo evento
+nuevo hacia GA4 debe pasar por `trackEvento` / `enviarEventoGa`, nunca por `gtag('event')`
+directo. Antes de esto `scroll` llegaba a GA4 con `/servicio/<uuid>` real.
+
+**Meta Pixel** (`src/lib/analytics/metaPixel.ts`, 2026-12-02): APAGADO sin
+`NEXT_PUBLIC_META_PIXEL_ID`. Solo carga en páginas públicas con URL limpia (nunca en portales
+internos ni páginas con token: el pixel manda la URL real y no deja sanearla). Eventos:
+`PageView` (manual por ruta, `disablePushState`), `Lead` en `/solicitar` con `eventID` = id de
+la solicitud (llave de deduplicación para la futura API de Conversiones) y `Contact` en clics
+de WhatsApp / teléfono. Checklist para encenderlo y preparar campañas:
+`docs/mejoras-futuras/seo-conversion-analitica/PREPARACION-CAMPANAS-2026-12-02.md`.
+
 **Conversiones mejoradas de Ads** (teléfono hasheado): código listo pero APAGADO;
 `NEXT_PUBLIC_ADS_ENHANCED_CONVERSIONS=true` solo tras actualizar la política de privacidad.
 

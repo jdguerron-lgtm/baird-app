@@ -41,6 +41,7 @@ import { esFinDeSemana } from '@/lib/constants/tarifas/mabe'
 import { RECARGO_FIN_DE_SEMANA_PARTICULAR_CLIENTE } from '@/lib/constants/tarifas/particular'
 import { trackLeadConversion } from '@/lib/analytics/googleAds'
 import { trackGaLead } from '@/lib/analytics/googleAnalytics'
+import { trackPixelLead } from '@/lib/analytics/metaPixel'
 import { trackEvento } from '@/lib/analytics/eventos'
 import { clasificarCanal, leerAtribucion } from '@/lib/analytics/atribucion'
 import { solicitudFormSchema } from '@/lib/validations/solicitud.schema'
@@ -223,6 +224,14 @@ export default function SolicitarServicio() {
         // Reserva: 'agendada' si la visita quedó fijada al enviar (auto-
         // agendamiento), 'sin_horario' si el cliente aún debe elegir horario.
         reserva: data.agendado ? 'agendada' : 'sin_horario',
+      })
+      // Mismo lead hacia Meta (no-op sin pixel configurado).
+      trackPixelLead({
+        eventId: typeof id === 'string' ? id : undefined,
+        valor: valorLead,
+        tipoSolicitud: formData.tipo_solicitud,
+        tipoEquipo: formData.tipo_equipo,
+        esGarantia: formData.es_garantia,
       })
 
       setAvisoAnticipo(!formData.es_garantia)
