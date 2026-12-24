@@ -74,6 +74,7 @@ export default function PoliticaPrivacidadPage() {
             <li>Verificar el cumplimiento del flujo del servicio, prevenir fraudes y servicios por fuera de la plataforma, y atender disputas.</li>
             <li>Reportar a los fabricantes y aliados comerciales la información necesaria de los servicios bajo garantía.</li>
             <li>Atender PQRS, cumplir requerimientos de autoridades y mejorar la calidad del servicio.</li>
+            <li>Medir el uso del sitio web y la efectividad de nuestros anuncios en Google y Meta (Facebook e Instagram), y mostrar anuncios de Baird Service a personas que visitaron el sitio. Ver la sección 10.</li>
           </ul>
           <p>
             Baird Service no vende datos personales ni envía publicidad no solicitada. Cualquier uso comercial
@@ -107,7 +108,8 @@ export default function PoliticaPrivacidadPage() {
           <ul className={lista}>
             <li><strong>Supabase</strong> (base de datos y almacenamiento de archivos).</li>
             <li><strong>Vercel</strong> (alojamiento de la aplicación).</li>
-            <li><strong>Meta Platforms</strong> (WhatsApp Business API).</li>
+            <li><strong>Meta Platforms</strong> (WhatsApp Business API y, cuando esté activo, Píxel de Meta para medir anuncios).</li>
+            <li><strong>Google</strong> (Google Analytics y Google Ads, para medir el uso del sitio y la efectividad de los anuncios).</li>
             <li><strong>Wompi / Bancolombia</strong> (procesamiento de pagos).</li>
             <li>Proveedores de software contable y de facturación electrónica.</li>
             <li>Proveedores de inteligencia artificial y de llamadas automatizadas, cuando estas funciones estén activas.</li>
@@ -165,8 +167,32 @@ export default function PoliticaPrivacidadPage() {
 
         <Seccion id="cookies" titulo="10. Cookies">
           <p>
-            La plataforma usa únicamente cookies y almacenamiento local técnicos, necesarios para su funcionamiento y
-            seguridad. No usa cookies publicitarias de terceros.
+            La plataforma usa cookies y almacenamiento local de dos tipos:
+          </p>
+          <ul className={lista}>
+            <li>
+              <strong>Técnicos</strong>, necesarios para su funcionamiento y seguridad (por ejemplo, la sesión del
+              portal y el origen de la visita guardado en el navegador).
+            </li>
+            <li>
+              <strong>De medición y publicidad</strong>, de terceros: Google Analytics (cookies <code>_ga</code>),
+              Google Ads (<code>_gcl_au</code>, <code>_gcl_aw</code>) y, cuando esté activo, el Píxel de Meta
+              (<code>_fbp</code>, <code>_fbc</code>). Sirven para saber cuántas personas visitan el sitio, de qué
+              anuncio o buscador llegan, si envían una solicitud de servicio, y para mostrar anuncios de Baird Service
+              a quienes ya visitaron el sitio.
+            </li>
+          </ul>
+          <p>
+            Estas herramientas no reciben el nombre, el teléfono, la dirección ni el contenido de la solicitud: solo
+            datos de navegación (páginas visitadas, dispositivo, ubicación aproximada e identificadores de cookie) y,
+            al enviar una solicitud, su tipo y valor estimado. Las páginas privadas con enlace personal (seguimiento
+            del servicio, pagos, portales de técnicos y administración) no envían información a estas herramientas.
+          </p>
+          <p>
+            Puede bloquear o borrar estas cookies desde la configuración de su navegador, desactivar la publicidad
+            personalizada en la configuración de anuncios de su cuenta de Google y en las preferencias de anuncios de
+            Facebook o Instagram, e instalar el complemento de inhabilitación de Google Analytics. Bloquearlas no
+            impide usar la plataforma.
           </p>
         </Seccion>
 
