@@ -28,6 +28,12 @@ type GtagWindow = Window & {
   gtag?: (...args: unknown[]) => void
   __bairdGtagIniciado?: boolean
   __bairdAdsConfigurado?: boolean
+  /** La pestaña arrancó con la URL saneada fijada en el config de GA4. */
+  __bairdUrlFijada?: boolean
+  /** GA4 en pausa: se llegó por navegación interna a una URL con token. */
+  __bairdGaPausado?: boolean
+  /** Falta mandar el page_view saneado de la página en pausa. */
+  __bairdVistaPendiente?: boolean
 } & Record<string, unknown>
 
 const DESTINOS = [GOOGLE_ADS_ID, GA_MEASUREMENT_ID, GA_LINEABLANCA_ID]
@@ -71,7 +77,16 @@ export function iniciarGtag(): void {
   gtag('js', new Date())
   if (manual) {
     // GA4: sin page_view automático; se manda abajo con la URL saneada.
-    for (const id of DESTINOS_GA) gtag('config', id, { send_page_view: false })
+    // `page_location` va TAMBIÉN en el config: los eventos automáticos de la
+    // "Medición mejorada" (scroll, clics salientes) y cualquier evento sin
+    // page_location propio leen la URL real del navegador, token incluido
+    // (verificado 2026-12-02: `scroll` llegaba con /servicio/<uuid>). Al
+    // Solo vale para esta primera página: la navegación interna la cubre
+    // `vigilarHistorial`.
+    for (const id of DESTINOS_GA) {
+      gtag('config', id, { send_page_view: false, page_location: sanitizarUrl(href) })
+    }
+    w.__bairdUrlFijada = true
     // Ads NO se configura aquí: aun con send_page_view:false y page_location
     // el Google tag manda un hit de aterrizaje (ccm/collect) con la ruta real,
     // token incluido (verificado 2026-10-24). En estas páginas no hay
@@ -90,12 +105,76 @@ export function iniciarGtag(): void {
     })
   }
 
+  vigilarHistorial(w)
+
   // El loader sirve para todos los destinos configurados; se pide con el ID
   // de un destino que sí se configuró en esta carga.
   const script = document.createElement('script')
   script.async = true
   script.src = `https://www.googletagmanager.com/gtag/js?id=${manual ? GA_MEASUREMENT_ID : GOOGLE_ADS_ID}`
   document.head.appendChild(script)
+}
+
+/**
+ * Evita que la navegación interna le mande a GA4 una URL con token.
+ *
+ * La "Medición mejorada" manda un page_view en cada cambio de historial, y
+ * después scroll y clics, siempre con la URL real: el `page_location` del
+ * config solo vale para la primera página de la pestaña (verificado en local
+ * el 2026-12-02). Si la pestaña entra por navegación interna a una página con
+ * token (p. ej. de /solicitar a /servicio/{token}), esos eventos se llevarían
+ * el token.
+ *
+ * Aquí se envuelve pushState/replaceState ANTES de que cargue gtag.js: si la
+ * URL de destino necesita saneo, GA4 se pausa con el opt-out oficial
+ * (`ga-disable-<ID>`) antes de que procese el cambio, y se reanuda al volver
+ * a una URL limpia. Mientras está en pausa, el page_view y los eventos
+ * propios salen por `enviarEventoGa`, con la URL saneada.
+ */
+function vigilarHistorial(w: GtagWindow): void {
+  const alCambiar = (destino: string) => {
+    const pausar = urlNecesitaSaneo(destino)
+    w.__bairdGaPausado = pausar
+    w.__bairdVistaPendiente = pausar
+    for (const id of DESTINOS_GA) w[`ga-disable-${id}`] = pausar || rutaSinMedicion(new URL(destino).pathname)
+  }
+  const absoluta = (url: string | URL | null | undefined): string => {
+    try {
+      return new URL(url == null ? window.location.href : String(url), window.location.href).href
+    } catch {
+      return window.location.href
+    }
+  }
+  for (const metodo of ['pushState', 'replaceState'] as const) {
+    const original = window.history[metodo]
+    window.history[metodo] = function (this: History, estado: unknown, titulo: string, url?: string | URL | null) {
+      // Solo si cambia la URL: Next llama replaceState con la misma URL a menudo.
+      const destino = absoluta(url)
+      if (destino !== window.location.href) alCambiar(destino)
+      return original.call(this, estado, titulo, url)
+    }
+  }
+  window.addEventListener('popstate', () => alCambiar(window.location.href))
+}
+
+/**
+ * Manda un evento a las dos propiedades GA4. En una URL que necesita saneo
+ * lleva `page_location` saneado; si GA4 está en pausa (ver
+ * `vigilarHistorial`) lo reanuda solo para este envío.
+ */
+export function enviarEventoGa(nombre: string, params: Record<string, unknown> = {}): void {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as GtagWindow
+  if (typeof w.gtag !== 'function') return
+  const href = window.location.href
+  const pausado = Boolean(w.__bairdGaPausado)
+  if (pausado) for (const id of DESTINOS_GA) w[`ga-disable-${id}`] = false
+  w.gtag('event', nombre, {
+    send_to: DESTINOS_GA,
+    ...params,
+    ...(urlNecesitaSaneo(href) ? { page_location: sanitizarUrl(href) } : {}),
+  })
+  if (pausado) for (const id of DESTINOS_GA) w[`ga-disable-${id}`] = true
 }
 
 /**
@@ -108,7 +187,15 @@ export function actualizarRutaGtag(pathname: string): void {
   if (typeof window === 'undefined') return
   const w = window as unknown as GtagWindow
   const apagar = rutaSinMedicion(pathname)
-  for (const id of DESTINOS) w[`ga-disable-${id}`] = apagar
+  w[`ga-disable-${GOOGLE_ADS_ID}`] = apagar
+  // GA4 además puede estar en pausa por una URL con token (vigilarHistorial).
+  for (const id of DESTINOS_GA) w[`ga-disable-${id}`] = apagar || Boolean(w.__bairdGaPausado)
+
+  // Page_view saneado de la página a la que se llegó con GA4 en pausa.
+  if (w.__bairdGaPausado && w.__bairdVistaPendiente && !apagar) {
+    w.__bairdVistaPendiente = false
+    enviarEventoGa('page_view')
+  }
 
   if (
     w.__bairdGtagIniciado &&

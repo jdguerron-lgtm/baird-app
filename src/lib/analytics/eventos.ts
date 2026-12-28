@@ -22,7 +22,7 @@
  * sin gtag o en portales internos.
  */
 
-import { GA_LINEABLANCA_ID, GA_MEASUREMENT_ID } from './googleAnalytics'
+import { enviarEventoGa } from './gtag'
 import { rutaSinMedicion } from './rutas'
 
 export type ParamsEvento = Record<string, string | number | boolean | undefined | object[]>
@@ -37,7 +37,9 @@ export function trackEvento(nombre: string, params: ParamsEvento = {}): void {
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== '') limpios[k] = v
   }
-  w.gtag('event', nombre, { send_to: [GA_MEASUREMENT_ID, GA_LINEABLANCA_ID], ...limpios })
+  // enviarEventoGa sanea la URL en páginas con token (p. ej.
+  // `aprobar_cotizacion` en /cotizacion/{token}).
+  enviarEventoGa(nombre, limpios)
 }
 
 /** Texto corto y sin saltos para usar como parámetro (máx. 100 chars de GA4). */

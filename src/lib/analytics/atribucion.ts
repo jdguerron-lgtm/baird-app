@@ -120,12 +120,12 @@ const REDES = /(^|\.)(facebook\.com|fb\.com|instagram\.com|t\.co|twitter\.com|x\
 const WHATSAPP = /(^|\.)(wa\.me|whatsapp\.com|whatsapp\.net)$/
 const MEDIOS_PAGOS = ['cpc', 'ppc', 'paid', 'paidsocial', 'paid_social', 'display', 'cpm']
 const FUENTES_META = ['facebook', 'fb', 'instagram', 'ig', 'meta']
+const FUENTES_REDES = [...FUENTES_META, 'tiktok', 'youtube', 'linkedin', 'x', 'twitter', 'pinterest']
 
 /** Canal de un toque, para reportar por origen sin reinterpretar cada vez. */
 export function clasificarCanal(t: Toque | null | undefined): Canal {
   if (!t) return 'directo'
   if (t.gclid || t.gbraid || t.wbraid || t.gad_source) return 'google_ads'
-  if (t.fbclid) return 'meta_ads'
 
   const fuente = (t.utm_source ?? '').toLowerCase()
   const medio = (t.utm_medium ?? '').toLowerCase()
@@ -135,8 +135,16 @@ export function clasificarCanal(t: Toque | null | undefined): Canal {
     if (pago && FUENTES_META.includes(fuente)) return 'meta_ads'
     if (pago) return 'pago_otro'
     if (fuente.includes('whatsapp')) return 'whatsapp'
+    // Pieza orgánica de redes con UTM (lo que publica baird-contenido).
+    if (FUENTES_REDES.includes(fuente)) return 'social'
     return 'campana'
   }
+
+  // `fbclid` SIN UTM: Facebook e Instagram lo agregan a todo clic saliente,
+  // también a los orgánicos, así que no prueba que sea pauta (antes se contaba
+  // como `meta_ads`). La pauta se reconoce por `utm_medium` pagado — regla 3
+  // de docs/integraciones/CONTENIDO.md.
+  if (t.fbclid) return 'social'
 
   const ref = t.referrer ?? ''
   if (ref) {

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { actualizarRutaGtag, iniciarGtag } from '@/lib/analytics/gtag'
+import { actualizarRutaPixel, trackPixelContacto } from '@/lib/analytics/metaPixel'
 import { registrarVisita } from '@/lib/analytics/atribucion'
 import { textoParaEvento, trackEvento } from '@/lib/analytics/eventos'
 import { getHeroVariante } from '@/lib/analytics/experimentoHero'
@@ -14,6 +15,8 @@ import { rutaConToken, rutaSinMedicion, sanitizarUrl, urlNecesitaSaneo } from '@
  * Toda la analítica del sitio en un solo lugar (2026-10-24). Se monta una vez
  * en el root layout.
  *
+ * - Inicia el Meta Pixel (apagado sin NEXT_PUBLIC_META_PIXEL_ID) solo en
+ *   páginas públicas — ver src/lib/analytics/metaPixel.ts.
  * - Inicia gtag (Ads + GA4) fuera de los portales internos y con la URL
  *   saneada en las páginas con token — ver src/lib/analytics/gtag.ts.
  * - Registra el origen de la visita (gclid, utm, referrer) en las páginas
@@ -31,6 +34,8 @@ export default function AnaliticaCliente() {
     // arrancó en un portal interno, gtag se inicia al pasar a una pública).
     actualizarRutaGtag(pathname)
     iniciarGtag()
+    // Meta Pixel: no-op sin NEXT_PUBLIC_META_PIXEL_ID; solo en páginas públicas.
+    actualizarRutaPixel()
 
     if (rutaSinMedicion(pathname) || rutaConToken(pathname)) return
     registrarVisita()
@@ -89,10 +94,12 @@ function alHacerClic(e: MouseEvent): void {
 
   if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) {
     trackEvento('whatsapp_click', { ubicacion: ubicacion ?? 'link', link_text: texto })
+    trackPixelContacto('whatsapp')
     return
   }
   if (href.startsWith('tel:')) {
     trackEvento('phone_click', { ubicacion: ubicacion ?? 'link', link_text: texto })
+    trackPixelContacto('telefono')
     return
   }
 

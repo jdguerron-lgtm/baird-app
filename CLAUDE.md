@@ -48,6 +48,7 @@ stack, conventions, env vars). Todo el detalle vive en docs específicos:
 - **`docs/FACTURACION.md`** — Facturación y contabilidad: qué documento contable genera cada servicio (FV cliente particular, FV consolidada a MABE, documento soporte del técnico, ledger de pagos Wompi), campos que pide Siigo y gaps, export `tipo: 'facturacion'` en `/admin/liquidaciones`, liquidación quincenal de técnicos, opciones para venderle repuestos al técnico y fases de integración con Siigo. **Léelo antes de tocar liquidaciones o proponer algo de contabilidad**.
 - **`docs/PLAN-RLS.md`** — Plan de cierre de la capa de datos (5 fases) + **bitácora de ejecución**: Fase 0, Fase 1 (server → service_role) y Fase 4.1 (cierre de `supervisores`, `llamadas`, `gps_pings`, `solicitud_eventos`, `connection_errors` + writes de `notificaciones`/`repuestos`) aplicadas en prod el 2026-07-11. Fases 2–4.2 pendientes (`tecnicos`, `evidencias_servicio`, `solicitudes_servicio`, `especialidades_tecnico`). **Léelo antes de tocar RLS o policies**.
 - **`docs/PLAN-CIERRE-SEGURIDAD-Y-STAGING.md`** — Plan vigente (2026-10-24) para cerrar lo crítico de seguridad **sin romper producción**: evidencia verificada, ventana de cambios (22:00–23:00 Bogotá, lun–jue, con datos de actividad), ficha de impacto / verificación / rollback por cambio, ambiente de pruebas `baird-staging` (kit en `scripts/staging/`), reglas endurecidas de paso a producción (CI + checklist de PR) y bitácora. **Léelo antes de tocar la BD de prod, env vars de Vercel o montar staging.**
+- **`docs/integraciones/CONTENIDO.md`** — Contrato con `baird-contenido` (el pipeline que produce las piezas de redes): catálogo público de precios (`/api/public/catalogo`), salud y resultados por pieza (`/api/integraciones/contenido/*`, solo conteos, con clave por ambiente), reglas de UTM y cómo se versiona. **Léelo antes de tocar esos endpoints, `PARAMS_CAMPANA` o el formato de `solicitudes_servicio.origen`.**
 - **`docs/GUIA-OPERACION-LOGISTICA.md`** — Guía de operación del panel para operadores no técnicos (logística rol lectura + admin). Es la **única fuente** de la página `/admin/guia`: al cambiar una pantalla, botón, filtro o proceso del admin, actualizar este doc.
 - **`docs/TEST_CARGA_MASIVA.md`** — Procedimiento de prueba de `/admin/carga-masiva`: Excel BITÁCORA y PDF de órdenes TALLER MABE (`pdf-orden-mapping.ts`), dedup por orden.
 - **`supabase/migrations/README.md`** — Orden de aplicación, verificación SQL, hallazgos del audit + backlog de migraciones.
@@ -151,6 +152,13 @@ NEXT_PUBLIC_GA_LINEABLANCA_ID     # OPCIONAL — 2ª propiedad GA4 "Línea Blanc
 NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL # OPCIONAL — label de conversión Ads (default hardcodeado en googleAds.ts).
 NEXT_PUBLIC_ADS_ENHANCED_CONVERSIONS # OPCIONAL — 'true' manda el teléfono hasheado con la conversión de Ads.
                                   # Default apagado: encender SOLO tras actualizar la política de privacidad.
+NEXT_PUBLIC_META_PIXEL_ID         # OPCIONAL — ID numérico del Meta Pixel (Facebook/Instagram Ads). Ausente = no se
+                                  # carga nada de Meta (kill-switch). Solo mide páginas públicas; manda PageView,
+                                  # Lead (eventID = id de la solicitud) y Contact. Encender SOLO tras actualizar la
+                                  # política de privacidad § Cookies. Ver src/lib/analytics/metaPixel.ts.
+CONTENIDO_API_KEY                 # OPCIONAL — clave (≥ 24 caracteres) que exige la integración de solo lectura con
+                                  # `baird-contenido` (/api/integraciones/contenido/*). Valor DISTINTO en Production
+                                  # y en Preview. Ausente = 503 (kill-switch). Ver docs/integraciones/CONTENIDO.md.
 NEXT_PUBLIC_ANALYTICS_HOSTS       # OPCIONAL — CSV de hosts donde carga GA4/Ads (default lineablanca.bairdservice.com;
                                   # previews de Vercel y localhost no miden). 'localhost' en .env.local para probar.
                                   # Analítica completa (rutas medidas, eventos, origen del lead): docs/ARQUITECTURA.md § Analítica.

@@ -74,8 +74,11 @@ describe('clasificarCanal', () => {
     expect(clasificarCanal(t({ utm_source: 'google', utm_medium: 'cpc' }))).toBe('google_ads')
   })
 
-  it('Meta por fbclid o utm pagado', () => {
-    expect(clasificarCanal(t({ fbclid: 'x' }))).toBe('meta_ads')
+  it('Meta solo por utm pagado; fbclid sin UTM es social (Facebook lo pone también en clics orgánicos)', () => {
+    expect(clasificarCanal(t({ fbclid: 'x' }))).toBe('social')
+    expect(clasificarCanal(t({ fbclid: 'x', utm_source: 'facebook', utm_medium: 'paid_social' }))).toBe('meta_ads')
+    expect(clasificarCanal(t({ fbclid: 'x', utm_source: 'facebook', utm_medium: 'video', utm_campaign: 'W50-V01' }))).toBe('social')
+    expect(clasificarCanal(t({ utm_source: 'youtube', utm_medium: 'short' }))).toBe('social')
     expect(clasificarCanal(t({ utm_source: 'instagram', utm_medium: 'paid' }))).toBe('meta_ads')
   })
 

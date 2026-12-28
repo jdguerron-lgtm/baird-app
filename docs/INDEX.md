@@ -48,6 +48,7 @@
 | **Investigar un error de conexión del cliente** | `/admin/errores` panel + `docs/ARQUITECTURA.md` § "Observabilidad" |
 | **Entender el retry con backoff de queries (`querySupabase`)** | `docs/ARQUITECTURA.md` § "Utilidades transversales" |
 | **Tocar analítica, conversiones de Ads o el A/B del hero** | `docs/ARQUITECTURA.md` § "Analítica y experimentos" + `src/lib/analytics/experimentoHero.ts` |
+| **Tocar lo que lee `baird-contenido`** (catálogo de precios, resultados por pieza, reglas de UTM) | `docs/integraciones/CONTENIDO.md` | Todo — es un contrato con otro repo |
 | **Auditar deuda técnica / gaps** | `docs/FLOWS.md` § "Gaps conocidos" + `supabase/migrations/README.md` § "Hallazgos del audit" |
 | **Convenciones de código** (nombres, idiomas, patrones) | `CLAUDE.md` § "Code Conventions" + `docs/GOTCHAS.md` |
 | **Trampas conocidas antes de tocar código sensible** | `docs/GOTCHAS.md` | Todo |
