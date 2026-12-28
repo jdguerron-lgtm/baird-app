@@ -245,6 +245,9 @@ El helper se invoca en cada **transition owner** (la función/route que muta `es
 | `/api/dapta/webhook` | POST | Webhook POST-CALL de la segunda línea de voz IA. Firma HMAC (`DAPTA_WEBHOOK_SECRET`) + idempotencia por `dapta_call_id`. Fase 0 — apagada tras `DAPTA_ENABLED`. Ver `docs/DAPTA.md`. | N/A |
 | `/api/triaje` | POST | AI diagnosis (disabled) | N/A |
 | `/api/health` | GET | Health check | N/A |
+| `/api/public/catalogo` | GET | Público: precios, equipos, cobertura y URLs canónicas en JSON, de las mismas constantes que cobra `/solicitar`. Para que `baird-contenido` no copie precios a mano. Contrato en `docs/integraciones/CONTENIDO.md` | N/A |
+| `/api/integraciones/contenido/salud` | GET | Con `Bearer CONTENIDO_API_KEY` (503 sin la env): versión del contrato, ambiente y acceso a la BD | N/A |
+| `/api/integraciones/contenido/resultados` | GET | Con `Bearer CONTENIDO_API_KEY`: solicitudes por pieza (`utm_campaign` del último toque no directo) — solo conteos, sin PII (`resumirResultados` en `src/lib/integraciones/contenido.ts`) | Both |
 
 ## Customer-Facing Pages
 

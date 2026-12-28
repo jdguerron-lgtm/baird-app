@@ -51,6 +51,10 @@ const RATE_LIMITS: { path: string; limit: number; windowMs: number }[] = [
   // loops de spam (cada solicitud dispara un WhatsApp = costo) sin afectar a un
   // cliente que reintenta tras un error de red.
   { path: '/api/solicitar', limit: 8, windowMs: 60_000 },
+  // Integración con baird-contenido (solo lectura, con clave): un lector
+  // semanal hace 2-3 llamadas; el tope frena la fuerza bruta de la clave.
+  { path: '/api/integraciones/contenido/resultados', limit: 20, windowMs: 60_000 },
+  { path: '/api/integraciones/contenido/salud', limit: 20, windowMs: 60_000 },
   // Telemetría fire-and-forget: tolera ráfagas de reintentos en redes flaky;
   // throttlearla solo descarta telemetría, no afecta UX.
   { path: '/api/log-error', limit: 30, windowMs: 60_000 },
