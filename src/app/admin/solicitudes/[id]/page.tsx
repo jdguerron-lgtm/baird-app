@@ -31,6 +31,7 @@ import BonoGarantiaResumen from '@/components/admin/BonoGarantiaResumen'
 import CambiarTecnicoAdmin from '@/components/admin/CambiarTecnicoAdmin'
 import AvisoDuplicadosCliente from '@/components/admin/AvisoDuplicadosCliente'
 import CotizacionClienteResumen from '@/components/admin/CotizacionClienteResumen'
+import ServiciosAdicionalesAdmin from '@/components/admin/ServiciosAdicionalesAdmin'
 import { puedeCambiarTecnico } from '@/lib/utils/cambiar-tecnico'
 import { ESTADOS_PAUSA_REPUESTO, resumenBonoGarantia, type SolicitudBono } from '@/lib/utils/bono-garantia'
 import type { FacturacionEstado } from '@/types/solicitud'
@@ -2972,6 +2973,18 @@ export default function SolicitudDetalle() {
           </div>
         )}
       </div>
+
+      {/* ➕ Servicios adicionales en el mismo caso (2026-12-18) — solo particular
+          con cotización. Vía /api/admin/servicios-adicionales. */}
+      <ServiciosAdicionalesAdmin
+        solicitudId={solicitud.id}
+        estado={solicitud.estado}
+        esGarantia={solicitud.es_garantia}
+        cotizacion={(solicitud as unknown as Record<string, unknown>).cotizacion}
+        creadaEn={solicitud.created_at}
+        soloLectura={soloLectura}
+        onGuardado={(cambios) => setSolicitud(prev => (prev ? ({ ...prev, ...cambios } as unknown as Solicitud) : prev))}
+      />
 
       {/* Actualizar valor del servicio — solo flujo particular con cotización.
           Sobreescribe cotizacion.total, reabre la aprobación (estado →

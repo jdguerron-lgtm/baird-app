@@ -42,6 +42,8 @@ export interface DatosBorradorDiagnostico {
   oathFirma: string | null
   evidencias: ArchivoBorrador[]
   placa: ArchivoBorrador | null
+  /** Servicios adicionales pedidos por el cliente (2026-12-18). Opcional. */
+  adicionales?: { id: string; tipo: 'mantenimiento' | 'cambio_filtro' | 'otro'; tipo_equipo?: string; descripcion?: string; costo_tecnico?: number }[]
 }
 
 interface BorradorGuardado extends DatosBorradorDiagnostico {
@@ -79,7 +81,8 @@ export function borradorVacio(d: DatosBorradorDiagnostico): boolean {
     d.productosRecomendados.length === 0 &&
     !d.costoTecnico.trim() &&
     d.evidencias.length === 0 &&
-    !d.placa
+    !d.placa &&
+    !(d.adicionales && d.adicionales.length > 0)
   )
 }
 
@@ -148,6 +151,9 @@ export function leerBorradorDiagnostico(
       oathFirma: typeof b.oathFirma === 'string' && b.oathFirma ? b.oathFirma : null,
       evidencias: Array.isArray(b.evidencias) ? b.evidencias.filter(esArchivo) : [],
       placa: esArchivo(b.placa) ? b.placa : null,
+      ...(Array.isArray(b.adicionales) && b.adicionales.length > 0
+        ? { adicionales: b.adicionales.filter(a => !!a && typeof a === 'object' && typeof a.id === 'string' && typeof a.tipo === 'string') }
+        : {}),
     }
   } catch {
     try { storage.removeItem(clave) } catch { /* noop */ }

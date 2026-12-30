@@ -9,6 +9,7 @@ import {
 import type { CotizacionReparacion, ProductoNecesario, TipoEquipo, TipoSolicitud } from '@/types/solicitud'
 import { calcularPagoTecnico } from '@/types/solicitud'
 import { calcularTarifaParticular } from '@/lib/constants/tarifas/particular'
+import { aplicarAdicionales, leerAdicionales } from '@/lib/utils/servicios-adicionales'
 
 export const maxDuration = 30
 
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
         ? cotPrev.diagnostico_cliente
         : calcularPagoTecnico(sol.tipo_equipo as TipoEquipo, sol.tipo_solicitud as TipoSolicitud, false)
 
-      const cotizacionData: CotizacionReparacion = {
+      const cotizacionSinAdicionales: CotizacionReparacion = {
         ...(cotPrev as CotizacionReparacion),
         productos_necesarios: necesariosConPrecio,
         productos_recomendados: cotPrev.productos_recomendados ?? [],
@@ -143,13 +144,21 @@ export async function POST(req: NextRequest) {
         pricing_set_at: new Date().toISOString(),
       } as CotizacionReparacion
 
+      // Servicios adicionales (2026-12-18) que el técnico dejó en el
+      // diagnóstico: se suman ahora que la cotización ya tiene precio.
+      const conAdicionales = aplicarAdicionales(
+        { ...cotizacionSinAdicionales, adicionales: [] },
+        leerAdicionales(cotPrev),
+      )
+      const cotizacionData: CotizacionReparacion = conAdicionales.cotizacion
+
       const { error: updErr } = await supabase
         .from('solicitudes_servicio')
         .update({
           cotizacion: cotizacionData,
           estado: 'cotizacion_enviada',
           // Neto al técnico: su costo íntegro + 90% del recargo finde/festivo.
-          pago_tecnico: tarifa.pagoTecnicoTotal,
+          pago_tecnico: tarifa.pagoTecnicoTotal + conAdicionales.deltaPagoTecnico,
         })
         .eq('id', sol.id)
         .eq('estado', 'pendiente_pricing')
@@ -175,7 +184,7 @@ export async function POST(req: NextRequest) {
         flow: 'particular',
         costo_tecnico: costoTecnico,
         repuestos_total: repuestosTotal,
-        total_cliente: tarifa.totalCliente + diagnosticoCliente,
+        total_cliente: cotizacionData.total,
         whatsapp_enviado: waResult.ok,
       })
     }

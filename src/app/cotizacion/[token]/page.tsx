@@ -47,6 +47,8 @@ interface DatosCotizacion {
     servicio_cliente?: number
     // Reparación con precio predeterminado de mantenimiento (2026-10-12)
     mantenimiento_catalogo?: boolean
+    // Servicios adicionales pedidos en la visita (2026-12-18), ya sumados en total
+    adicionales?: { id: string; descripcion: string; total_cliente: number }[]
     tiempo_entrega?: string | null
     productos_necesarios?: ProductoNecesario[]
     productos_recomendados?: ProductoRecomendado[]
@@ -276,6 +278,15 @@ export default function CotizacionPage() {
   if (!datos) return null
 
   const { solicitud, tecnico, cotizacion } = datos
+  const adicionales = (cotizacion.adicionales ?? []).filter(a => a && a.total_cliente > 0)
+  const totalAdicionales = adicionales.reduce((s, a) => s + a.total_cliente, 0)
+  // Líneas de adicionales: van entre el servicio principal y el total.
+  const filasAdicionales = adicionales.map(a => (
+    <div key={a.id} className="flex justify-between text-sm">
+      <span className="text-gray-600">{a.descripcion}<br /><span className="text-[10px] text-gray-400">Servicio adicional, incluye IVA</span></span>
+      <span className="font-medium">${formatCOP(a.total_cliente)} COP</span>
+    </div>
+  ))
 
   // ── Main quote view ──
   return (
@@ -436,6 +447,7 @@ export default function CotizacionPage() {
                   <span className="text-gray-600">Servicio (mano de obra + repuestos)<br /><span className="text-[10px] text-gray-400">Incluye IVA</span></span>
                   <span className="font-medium">${formatCOP(cotizacion.servicio_cliente!)} COP</span>
                 </div>
+                {filasAdicionales}
                 <div className="border-t pt-2 mt-2">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-gray-900">Total</span>
@@ -449,14 +461,26 @@ export default function CotizacionPage() {
             )}
             {cotizacion.mano_obra === 0 && cotizacion.repuestos === 0 &&
               !((cotizacion.diagnostico_cliente ?? 0) > 0 && (cotizacion.servicio_cliente ?? 0) > 0) && (
+              <>
+              {adicionales.length > 0 && (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Servicio principal</span>
+                    <span className="font-medium">${formatCOP(Math.max(0, cotizacion.total - totalAdicionales))} COP</span>
+                  </div>
+                  {filasAdicionales}
+                  <div className="border-t my-2" />
+                </>
+              )}
               <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Total del servicio<br /><span className="text-[10px] text-gray-400">
+                <span className="text-sm text-gray-600">{adicionales.length > 0 ? 'Total' : 'Total del servicio'}<br /><span className="text-[10px] text-gray-400">
                   {cotizacion.mantenimiento_catalogo
                     ? 'Precio fijo de mantenimiento según tu electrodoméstico · incluye visita, mano de obra e IVA'
                     : 'Incluye mano de obra, repuestos e IVA'}
                 </span></span>
                 <span className="font-bold text-blue-600 text-xl">${formatCOP(cotizacion.total)} <span className="text-xs font-medium">COP</span></span>
               </div>
+              </>
             )}
             {cotizacion.mantenimiento_catalogo && (
               <p className="mt-2 text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">

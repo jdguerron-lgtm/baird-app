@@ -344,6 +344,28 @@ es el **bruto**), `finanzas.service` y el export de facturación (columnas
 
 ---
 
+### Servicios adicionales en el mismo caso (2026-12-18)
+
+Lo que el cliente pide de más durante la visita queda como línea en
+`cotizacion.adicionales` y se suma a `cotizacion.total` (de ahí salen anticipo,
+abono y saldo) y a `pago_tecnico`. Regla única: `src/lib/utils/servicios-adicionales.ts`
+(el servidor siempre recalcula; tope de 8 líneas; el recargo de fin de semana no se repite).
+
+- **Línea de tabla** (mantenimiento de cualquier equipo, cambio de filtro): precio
+  vigente de la tabla de tarifa fija; el técnico recibe el neto de tarifa fija.
+  El precio al cliente se puede cambiar a mano (piso $10.000, confirmado por el
+  dueño el 2026-12-23); el pago del técnico sale del precio que quede y la línea
+  guarda `precio_tabla` como referencia.
+- **Trabajo libre** (`otro`): el técnico dice cuánto quiere ganar y el cliente
+  paga con la fórmula de cotización particular.
+- Solo particular con cotización (Diagnóstico / Reparación). No aplica en garantía
+  ni en tarifa fija sin cotización.
+- El técnico las agrega en el diagnóstico; el admin agrega o quita desde la ficha
+  (`POST /api/admin/servicios-adicionales`): reabre la aprobación y avisa con
+  `valor_actualizado_cliente_v1`.
+- Pendiente: en la factura (`itemsFacturaParticular`) y en `/pago/saldo` el caso
+  sigue saliendo como un solo renglón por el total.
+
 ## Protocolo de visita y no-show
 
 **No-show = nadie paga.** Si el cliente no está al momento de la visita confirmada, ni MABE ni Baird ni el cliente cubren el costo. El técnico pierde transporte y tiempo.

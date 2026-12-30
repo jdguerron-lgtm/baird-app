@@ -12,6 +12,7 @@ import type { ProductoNecesario, ProductoRecomendado, SiguientePasoDiagnostico, 
 import { calcularPagoTecnico, precioClienteServicio, TARIFAS_MANTENIMIENTO, IVA_TARIFA } from '@/types/solicitud'
 import { calcularTarifaParticular, recargoTecnicoDesdeBruto, pagoNetoTecnicoTarifaFija } from '@/lib/constants/tarifas/particular'
 import { esServicioPrecioFijo } from '@/lib/constants/pago-cliente'
+import { construirAdicionales, aplicarAdicionales, totalesAdicionales, type ServicioAdicional } from '@/lib/utils/servicios-adicionales'
 
 /**
  * POST /api/diagnostico
@@ -129,7 +130,7 @@ export async function POST(req: NextRequest) {
     // Verify assignment
     const { data: sol } = await supabase
       .from('solicitudes_servicio')
-      .select('id, cliente_nombre, cliente_telefono, tipo_equipo, tipo_solicitud, marca_equipo, estado, es_garantia, horario_confirmado_at, recargo_weekend_aplicado')
+      .select('id, cliente_nombre, cliente_telefono, tipo_equipo, tipo_solicitud, marca_equipo, estado, es_garantia, horario_confirmado_at, recargo_weekend_aplicado, created_at')
       .eq('id', solicitudId)
       .eq('tecnico_asignado_id', tecnico.id)
       .single()
@@ -496,6 +497,26 @@ export async function POST(req: NextRequest) {
         cotizacionData.familia_falla = codigoFalla.familia
       }
 
+      // Servicios adicionales (2026-12-18): lo que el cliente pidió de más en
+      // la visita queda en el MISMO caso. El servidor recalcula cada línea
+      // (nunca confía en montos del navegador) y la suma al total y al pago
+      // del técnico. En esperar_repuesto solo se guarda la lista: el total
+      // se arma en /api/cotizacion-precios cuando el admin fija los precios.
+      let adicionales: ServicioAdicional[] = []
+      if (!cierraSinCotizacion) {
+        const rAd = construirAdicionales(body.adicionales, { creadaEn: sol.created_at, agregadoPor: 'tecnico' })
+        if (!rAd.ok) return NextResponse.json({ error: rAd.error }, { status: 400 })
+        adicionales = rAd.adicionales
+      }
+      const totAd = totalesAdicionales(adicionales)
+      const cotizacionFinal: Record<string, unknown> = adicionales.length === 0
+        ? cotizacionData
+        : necesitaPricingAdmin
+          ? { ...cotizacionData, adicionales }
+          : aplicarAdicionales(cotizacionData, adicionales).cotizacion
+      const pagoTecnicoAdicionales = necesitaPricingAdmin ? 0 : totAd.costoTecnico
+      const totalClienteAdicionales = necesitaPricingAdmin ? 0 : totAd.totalCliente
+
       // Si cierra sin cotización: estado terminal según el paso elegido.
       // Si requiere admin pricing (esperar_repuesto): pendiente_pricing.
       // Else (reparar): cotizacion_enviada — envío directo al cliente.
@@ -509,14 +530,14 @@ export async function POST(req: NextRequest) {
         .from('solicitudes_servicio')
         .update({
           triaje_resultado: diagnosticoData,
-          cotizacion: cierraSinCotizacion ? null : cotizacionData,
+          cotizacion: cierraSinCotizacion ? null : cotizacionFinal,
           estado: nuevoEstado,
           // El técnico recibe íntegro su costo + 90% del recargo finde/festivo
           // (si la visita cayó en finde). En cierre sin cotización se conserva
           // el comportamiento previo (no aplica recargo sobre un cierre).
           pago_tecnico: cierraSinCotizacion
             ? costoTecnicoNum
-            : costoTecnicoNum + recargoTecnicoDesdeBruto(recargoBruto),
+            : costoTecnicoNum + recargoTecnicoDesdeBruto(recargoBruto) + pagoTecnicoAdicionales,
           siguiente_paso: siguientePaso,
           siguiente_paso_detalle: siguientePasoDetalle,
           siguiente_paso_at: diagnosticadoAt.toISOString(),
@@ -575,14 +596,15 @@ export async function POST(req: NextRequest) {
         estado: nuevoEstado,
         cotizacionToken: cierraSinCotizacion ? null : cotizacionToken,
         // Total que verá el CLIENTE: servicio cotizado + diagnóstico (2026-08-25).
-        totalCliente: esMantenimientoCatalogo
+        totalCliente: (esMantenimientoCatalogo
           ? totalMantenimiento
-          : tarifa ? tarifa.totalCliente + diagnosticoCliente : 0,
+          : tarifa ? tarifa.totalCliente + diagnosticoCliente : 0) + totalClienteAdicionales,
         // Neto al técnico (costo + 90% del recargo finde/festivo si aplicó) —
         // la pantalla de éxito lo muestra tal cual, sin recalcular en cliente.
-        pagoTecnico: esMantenimientoCatalogo
+        pagoTecnico: (esMantenimientoCatalogo
           ? costoTecnicoNum + recargoTecnicoDesdeBruto(recargoBruto)
-          : (tarifa?.pagoTecnicoTotal ?? 0),
+          : (tarifa?.pagoTecnicoTotal ?? 0)) + pagoTecnicoAdicionales,
+        adicionales: adicionales.length,
         mantenimientoCatalogo: esMantenimientoCatalogo,
         recargoWeekend: recargoBruto,
         pendiente_pricing: necesitaPricingAdmin,

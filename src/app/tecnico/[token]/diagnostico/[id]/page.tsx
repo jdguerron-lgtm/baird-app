@@ -38,6 +38,7 @@ import {
   borrarBorradorDiagnostico,
 } from '@/lib/utils/borrador-diagnostico'
 import type { ProductoNecesario, ProductoRecomendado } from '@/types/solicitud'
+import ServiciosAdicionalesForm, { type EntradaAdicionalForm } from '@/components/servicios/ServiciosAdicionalesForm'
 
 interface Servicio {
   id: string
@@ -167,6 +168,8 @@ export default function DiagnosticoPage() {
 
   // Siguiente paso post-diagnóstico (4 opciones)
   const [siguientePaso, setSiguientePaso] = useState<SiguientePasoData | null>(null)
+  // Servicios adicionales pedidos por el cliente en la visita (2026-12-18).
+  const [adicionales, setAdicionales] = useState<EntradaAdicionalForm[]>([])
 
   // GPS hook
   const { enviarPing } = useGps()
@@ -296,6 +299,7 @@ export default function DiagnosticoPage() {
       setProductosNecesarios(b.productosNecesarios)
       setProductosRecomendados(b.productosRecomendados)
       setCostoTecnico(b.costoTecnico)
+      if (b.adicionales?.length) setAdicionales(b.adicionales)
       setOathFirma(b.oathFirma)
       const fotos = colaEvidencia.restaurar(b.evidencias).length
       if (b.placa) colaPlaca.restaurar([b.placa])
@@ -326,13 +330,14 @@ export default function DiagnosticoPage() {
         productosNecesarios,
         productosRecomendados,
         costoTecnico,
+        adicionales,
         oathFirma,
         evidencias: evidencias.filter(a => a.estado === 'listo' && a.url).map(aArchivo),
         placa: fotoPlaca && fotoPlaca.estado === 'listo' && fotoPlaca.url ? aArchivo(fotoPlaca) : null,
       })
     }, 800)
     return () => clearTimeout(t)
-  }, [servicio, borradorListo, exito, diagnosticoTexto, complejidad, codigoFalla, siguientePaso, productosNecesarios, productosRecomendados, costoTecnico, oathFirma, evidencias, fotoPlaca])
+  }, [servicio, borradorListo, exito, diagnosticoTexto, complejidad, codigoFalla, siguientePaso, productosNecesarios, productosRecomendados, costoTecnico, adicionales, oathFirma, evidencias, fotoPlaca])
 
   // Selección de fotos/videos. Acá solo se valida tipo, cupo y tamaño de video
   // (los videos no se comprimen client-side, así que se rechazan antes con un
@@ -538,6 +543,9 @@ export default function DiagnosticoPage() {
           // "Solo mantenimiento" (2026-10-12): la API arma la cotización con
           // la tabla preestablecida (TARIFAS_MANTENIMIENTO) e ignora costoTecnico.
           mantenimientoCatalogo: Boolean(siguientePaso!.mantenimientoCatalogo),
+          // Servicios adicionales (2026-12-18): solo tipo/equipo/descripcion/valor;
+          // el servidor calcula los precios.
+          adicionales: siguientePaso!.paso === 'reparar' || siguientePaso!.paso === 'esperar_repuesto' ? adicionales : [],
           // codigoFalla disponible en ambos flujos (habilitado 2026-05-13).
           // En particular sirve para análisis posterior — no afecta cálculo.
           codigoFalla: codigoFalla ? {
@@ -663,6 +671,17 @@ export default function DiagnosticoPage() {
     }
   }, [servicio])
   const costoParticularListo = !requiereCostoParticular || costoTecnicoNum > 0
+  // Lo que suma el servicio principal, para que el bloque de adicionales
+  // muestre el total de todo el caso. Vista previa: el servidor recalcula.
+  const principalAdicionales = useMemo(() => {
+    if (!servicio || servicio.es_garantia) return null
+    if (esMantenimientoCatalogo && opcionMantenimiento) {
+      return { etiqueta: 'Servicio principal', totalCliente: opcionMantenimiento.precioCliente, costoTecnico: opcionMantenimiento.pagoTecnico }
+    }
+    if (siguientePaso?.paso !== 'reparar' || !tarifaParticular) return null
+    const visita = precioClienteServicio(servicio.tipo_equipo, servicio.tipo_solicitud ?? '', false, null, 0)
+    return { etiqueta: 'Visita y reparación', totalCliente: tarifaParticular.totalCliente + visita, costoTecnico: tarifaParticular.costoTecnico }
+  }, [servicio, esMantenimientoCatalogo, opcionMantenimiento, siguientePaso?.paso, tarifaParticular])
 
   const canSubmit = complejidad && diagnosticoTexto.length >= 10 && evidencias.length > 0
     && fotoPlaca && oathFirma && siguientePasoListo && productosCompletos && recomendadosCompletos
@@ -1248,6 +1267,23 @@ export default function DiagnosticoPage() {
               </div>
             )}
           </div>
+        )}
+
+        {/* Servicios adicionales en el mismo caso (2026-12-18): solo particular
+            y solo si el paso elegido genera cotización. */}
+        {!servicio!.es_garantia &&
+          !esServicioPrecioFijo(servicio!) &&
+          siguientePaso?.paso !== 'no_reparable' &&
+          siguientePaso?.paso !== 'negativa_cliente' && (
+          <ServiciosAdicionalesForm
+            value={adicionales}
+            onChange={setAdicionales}
+            creadaEn={servicio!.created_at}
+            modo="tecnico"
+            disabled={enviando}
+            principal={principalAdicionales}
+            notaSinPrincipal="El total del caso lo ves cuando escribas el valor de la reparación."
+          />
         )}
 
         {/* Error message */}

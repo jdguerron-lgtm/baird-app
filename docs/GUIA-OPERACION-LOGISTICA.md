@@ -466,6 +466,17 @@ quién paga y qué pasos tiene el flujo.
   técnico va directo a "Completar servicio" y el saldo se cobra al cerrar. El
   técnico también puede, en un Diagnóstico/Reparación, elegir "Reparación con
   precio predeterminado (mantenimiento)" para cobrar con esa tabla.
+- **Servicios adicionales en el mismo caso**: si el cliente pide algo más durante la visita (mantenimiento
+  de otro equipo, cambio de filtro, un trabajo extra), no se abre otro caso.
+  El técnico lo agrega en el diagnóstico ("¿El cliente pidió algo más?") y
+  queda en la misma cotización. El admin también puede agregar o quitar
+  desde la ficha, en el bloque "➕ Servicios adicionales en este caso": al
+  guardar cambia el total, el caso vuelve a **Cotización enviada** y el
+  cliente recibe el nuevo valor por WhatsApp para aprobarlo. Se suma solo al
+  total del cliente y al pago del técnico. El precio de cada adicional sale
+  de la tabla pero se puede cambiar a mano antes de agregarlo, y el bloque
+  muestra el total de todo el caso. No aplica en garantía ni en
+  servicios de tarifa fija sin cotización.
 - **Receptor del servicio**: si quien recibe al técnico no es el titular, el
   técnico lo registra y esa persona recibe copia de los mensajes posteriores
   al diagnóstico (cobros incluidos) después de aceptar los términos.
