@@ -1,5 +1,6 @@
 'use client'
 
+import { leerAdicionales } from '@/lib/utils/servicios-adicionales'
 import { formatCOP } from '@/lib/utils/format'
 
 /**
@@ -127,6 +128,9 @@ export default function CotizacionClienteResumen({
               <Fila label="Repuestos" valor={Number(c.repuestos ?? 0)} />
             </>
           ) : null}
+          {leerAdicionales(c).map((a) => (
+            <Fila key={a.id} label={`➕ ${a.descripcion} (adicional)`} valor={a.total_cliente} />
+          ))}
           {Number(c.recargo_weekend ?? 0) > 0 && (
             <p className="text-xs text-gray-500">Incluye recargo fin de semana / festivo de ${formatCOP(Number(c.recargo_weekend))}.</p>
           )}

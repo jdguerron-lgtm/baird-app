@@ -239,6 +239,9 @@ export interface CotizacionReparacion {
   // particular, eligió cobrar la tarifa de la tabla preestablecida
   // (TARIFAS_MANTENIMIENTO) en vez de cotizar. total = catálogo + recargo.
   mantenimiento_catalogo?: boolean
+  // Servicios adicionales pedidos por el cliente en el mismo caso (2026-12-18).
+  // Ya van sumados en `total` y en los agregados; ver utils/servicios-adicionales.
+  adicionales?: import('@/lib/utils/servicios-adicionales').ServicioAdicional[]
   // Cobro final fijado a mano por el admin tras el servicio (2026-10-12,
   // /api/admin/cobro-final). total = valor fijado; no reabre aprobación.
   cobro_final_admin?: boolean
